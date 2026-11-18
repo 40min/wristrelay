@@ -110,6 +110,7 @@ private fun SpotifyAdMuteSettings(
     edit: ((RelaySettings) -> RelaySettings) -> Unit,
 ) {
     var editingTimeout by rememberSaveable { mutableStateOf(false) }
+    var editingAdLabels by rememberSaveable { mutableStateOf(false) }
     SettingsSection("Spotify") {
         SettingSwitch(
             "Mute Spotify ads",
@@ -123,6 +124,9 @@ private fun SpotifyAdMuteSettings(
             OutlinedButton(onClick = { editingTimeout = true }, enabled = enabled) {
                 Text(stringResource(R.string.spotify_mute_timeout, settings.spotifyAdMuteSeconds))
             }
+            OutlinedButton(onClick = { editingAdLabels = true }, enabled = enabled) {
+                Text(stringResource(R.string.spotify_ad_labels))
+            }
         }
     }
     if (editingTimeout && settings.spotifyAdMuteEnabled) {
@@ -135,6 +139,46 @@ private fun SpotifyAdMuteSettings(
             },
         )
     }
+    if (editingAdLabels && settings.spotifyAdMuteEnabled) {
+        SpotifyAdLabelsDialog(
+            savedLabels = settings.spotifyAdLabels,
+            onDismiss = { editingAdLabels = false },
+            onApply = { labels ->
+                editingAdLabels = false
+                edit { it.copy(spotifyAdLabels = labels) }
+            },
+        )
+    }
+}
+
+@Composable
+private fun SpotifyAdLabelsDialog(savedLabels: List<String>, onDismiss: () -> Unit, onApply: (List<String>) -> Unit) {
+    val savedText = savedLabels.joinToString("\n")
+    var text by rememberSaveable(savedText) { mutableStateOf(savedText) }
+    val labels = RelaySettings.parseSpotifyAdLabels(text)
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.spotify_ad_labels)) },
+        text = {
+            OutlinedTextField(
+                value = text,
+                onValueChange = { text = it },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text(stringResource(R.string.spotify_ad_labels_field)) },
+                minLines = 3,
+                maxLines = 6,
+                isError = labels.isEmpty(),
+                supportingText = {
+                    val message = if (labels.isEmpty()) R.string.spotify_ad_labels_empty else R.string.spotify_ad_labels_help
+                    Text(stringResource(message))
+                },
+            )
+        },
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancel") } },
+        confirmButton = {
+            TextButton(enabled = labels.isNotEmpty(), onClick = { onApply(labels) }) { Text("Apply") }
+        },
+    )
 }
 
 @Composable

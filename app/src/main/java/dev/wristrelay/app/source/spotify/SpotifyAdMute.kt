@@ -2,11 +2,19 @@ package dev.wristrelay.app.source.spotify
 
 import android.media.AudioManager
 import android.os.Handler
+import dev.wristrelay.app.settings.RelaySettings
 
 internal const val SPOTIFY_PACKAGE = "com.spotify.music"
-private val advertisementLabel = Regex("\\bAdvertisement\\b", RegexOption.IGNORE_CASE)
+private const val WORD_CHARACTER = "[\\p{L}\\p{M}\\p{N}_]"
 
-internal fun containsSpotifyAdLabel(text: CharSequence): Boolean = advertisementLabel.containsMatchIn(text)
+internal fun spotifyAdLabelPattern(labels: List<String>): Regex {
+    val alternatives = labels.joinToString("|") { Regex.escape(it) }
+    return Regex("(?<!$WORD_CHARACTER)(?:$alternatives)(?!$WORD_CHARACTER)", RegexOption.IGNORE_CASE)
+}
+
+internal val defaultSpotifyAdLabelPattern = spotifyAdLabelPattern(listOf(RelaySettings.DEFAULT_SPOTIFY_AD_LABEL))
+
+internal fun containsSpotifyAdLabel(text: CharSequence): Boolean = defaultSpotifyAdLabelPattern.containsMatchIn(text)
 
 /** One mute per observed ad run. All calls and the restore callback run on the listener's main thread. */
 internal class SpotifyAdMute(
@@ -27,9 +35,14 @@ internal class SpotifyAdMute(
     private var previousVolume: Int? = null
     private val timeout = Runnable { restore() }
 
-    fun posted(key: String, text: CharSequence?, timeoutSeconds: Int) {
+    fun posted(
+        key: String,
+        text: CharSequence?,
+        timeoutSeconds: Int,
+        labelPattern: Regex = defaultSpotifyAdLabelPattern,
+    ) {
         if (!text.isNullOrBlank()) {
-            if (!containsSpotifyAdLabel(text)) {
+            if (!labelPattern.containsMatchIn(text)) {
                 if (adKey == key) stop()
             } else if (adKey != null) {
                 // Spotify may replace its ongoing notification while an ad is active.

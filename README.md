@@ -20,7 +20,9 @@ Swiping away a Telegram original leaves its WristRelay copies in place. Media-on
 
 ## Spotify ad mute
 
-Under **Spotify**, you can opt in to muting shared Android media volume when Spotify's notification text contains “Advertisement”. This also silences other apps playing through the same media output.
+Under **Spotify**, you can opt in to muting shared Android media volume when Spotify's notification text contains an ad label. This also silences other apps playing through the same media output.
+
+**Ad labels** starts with “Advertisement”. Add or replace labels by entering one phrase per line, for example the wording Spotify uses in your language. WristRelay saves the list locally and matches any phrase literally at word boundaries, ignoring case and blank lines.
 
 WristRelay attempts to restore the old volume when the ad ends, the tracked notification disappears, or the timeout expires. The default is 30 seconds, adjustable from 1 to 300 seconds. If you raise the volume yourself, WristRelay leaves it there. If Android kills the process during a mute, use the phone's volume buttons.
 

@@ -3,4 +3,8 @@
     <string name="listener_name">WristRelay notification access</string>
     <string name="spotify_mute_timeout">Mute timeout: %1$d s</string>
     <string name="spotify_timeout_help">Enter 1–%1$d whole seconds. Applies to future mutes. Restore can be delayed after the timeout.</string>
+    <string name="spotify_ad_labels">Ad labels</string>
+    <string name="spotify_ad_labels_field">Spotify notification phrases</string>
+    <string name="spotify_ad_labels_help">Enter one phrase per line. Matching ignores letter case.</string>
+    <string name="spotify_ad_labels_empty">Enter at least one phrase, one per line.</string>
 </resources>

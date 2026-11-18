@@ -12,6 +12,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.preferencesOf
+import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.test.core.app.ApplicationProvider
 import dev.wristrelay.app.debug.DebugEventStore
 import dev.wristrelay.app.debug.DebugFormat
@@ -64,6 +65,8 @@ class RelayNotificationListenerTest {
         booleanPreferencesKey("master_enabled") to settings.masterEnabled,
         booleanPreferencesKey("telegram_enabled") to settings.telegramEnabled,
         booleanPreferencesKey("hide_telegram_originals") to settings.hideTelegramOriginals,
+        booleanPreferencesKey("spotify_ad_mute_enabled") to settings.spotifyAdMuteEnabled,
+        stringPreferencesKey("spotify_ad_labels") to settings.spotifyAdLabels.joinToString("\n"),
     )
 
     private fun connect() {
@@ -91,16 +94,7 @@ class RelayNotificationListenerTest {
 
         connect()
         val mediaSession = MediaSession(context, "test-ad")
-        val notification = Notification.Builder(context, "spotify")
-            .setSmallIcon(R.drawable.ic_notification)
-            .setContentText("Advertisement")
-            .addExtras(Bundle().apply { putParcelable(Notification.EXTRA_MEDIA_SESSION, mediaSession.sessionToken) })
-            .build()
-        val ad = StatusBarNotification(
-            "com.spotify.music", "com.spotify.music", 2, null, 1000, 0, 0,
-            notification, android.os.Process.myUserHandle(), 1000,
-        )
-        listener.onNotificationPosted(ad)
+        listener.onNotificationPosted(spotify(mediaSession, "Advertisement"))
         assertEquals(0, audio.getStreamVolume(AudioManager.STREAM_MUSIC))
         listener.onNotificationPosted(source())
         assertEquals(1, manager.activeNotifications.size)
@@ -113,6 +107,38 @@ class RelayNotificationListenerTest {
         assertEquals(1, manager.activeNotifications.size)
         listener.onListenerDisconnected()
         mediaSession.release()
+    }
+
+    @Test
+    fun `updates to configured Spotify labels reach the active listener`() {
+        val audio = listener.getSystemService(AudioManager::class.java)
+        audio.setStreamVolume(AudioManager.STREAM_MUSIC, 5, 0)
+        connect()
+        changeSettings(RelaySettings(spotifyAdMuteEnabled = true, spotifyAdLabels = listOf("Werbung", "Paid ad")))
+
+        val mediaSession = MediaSession(context, "test-ad")
+        try {
+            listener.onNotificationPosted(spotify(mediaSession, "Advertisement"))
+            assertEquals(5, audio.getStreamVolume(AudioManager.STREAM_MUSIC))
+            listener.onNotificationPosted(spotify(mediaSession, "Spotify · WERBUNG"))
+            assertEquals(0, audio.getStreamVolume(AudioManager.STREAM_MUSIC))
+            listener.onNotificationPosted(spotify(mediaSession, "Song title"))
+            assertEquals(5, audio.getStreamVolume(AudioManager.STREAM_MUSIC))
+        } finally {
+            mediaSession.release()
+        }
+    }
+
+    private fun spotify(mediaSession: MediaSession, text: String): StatusBarNotification {
+        val notification = Notification.Builder(context, "spotify")
+            .setSmallIcon(R.drawable.ic_notification)
+            .setContentText(text)
+            .addExtras(Bundle().apply { putParcelable(Notification.EXTRA_MEDIA_SESSION, mediaSession.sessionToken) })
+            .build()
+        return StatusBarNotification(
+            "com.spotify.music", "com.spotify.music", 2, null, 1000, 0, 0,
+            notification, android.os.Process.myUserHandle(), 1000,
+        )
     }
 
     private fun source(

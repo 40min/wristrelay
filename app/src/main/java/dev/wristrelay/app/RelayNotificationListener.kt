@@ -16,6 +16,8 @@ import dev.wristrelay.app.settings.SettingsGate
 import dev.wristrelay.app.settings.SettingsStore
 import dev.wristrelay.app.source.spotify.SPOTIFY_PACKAGE
 import dev.wristrelay.app.source.spotify.SpotifyAdMute
+import dev.wristrelay.app.source.spotify.defaultSpotifyAdLabelPattern
+import dev.wristrelay.app.source.spotify.spotifyAdLabelPattern
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -38,6 +40,7 @@ class RelayNotificationListener : NotificationListenerService() {
     internal var openSettings = { SettingsStore(applicationContext) }
     private var settingsAvailable = false
     private var spotifyMuteSettings = RelaySettings()
+    private var spotifyLabels = defaultSpotifyAdLabelPattern
     private var spotifyAdMute: SpotifyAdMute? = null
     private val spotifyProbe by lazy { SpotifyProbeCoordinator(this) { activeNotifications } }
 
@@ -45,6 +48,7 @@ class RelayNotificationListener : NotificationListenerService() {
         settingsScope?.cancel()
         settingsAvailable = false
         spotifyMuteSettings = RelaySettings()
+        spotifyLabels = defaultSpotifyAdLabelPattern
         spotifyAdMute?.stop()
         val telegramSession = TelegramRelaySession(
             packageName,
@@ -64,6 +68,9 @@ class RelayNotificationListener : NotificationListenerService() {
                 }.collect { settings ->
                     SettingsGate.update(settings)
                     telegramSession.settingsChanged(settings)
+                    if (settings.spotifyAdLabels != spotifyMuteSettings.spotifyAdLabels) {
+                        spotifyLabels = spotifyAdLabelPattern(settings.spotifyAdLabels)
+                    }
                     spotifyMuteSettings = settings
                     settingsAvailable = true
                     if (!settings.spotifyAdMuteEnabled) spotifyAdMute?.stop()
@@ -126,7 +133,12 @@ class RelayNotificationListener : NotificationListenerService() {
                         Handler(Looper.getMainLooper()),
                         getSystemService(AudioManager::class.java),
                     ).also { spotifyAdMute = it }
-                    mute.posted(sbn.key, extras.getCharSequence(Notification.EXTRA_TEXT), settings.spotifyAdMuteSeconds)
+                    mute.posted(
+                        sbn.key,
+                        extras.getCharSequence(Notification.EXTRA_TEXT),
+                        settings.spotifyAdMuteSeconds,
+                        spotifyLabels,
+                    )
                 }
             } else {
                 spotifyAdMute?.removed(sbn.key)

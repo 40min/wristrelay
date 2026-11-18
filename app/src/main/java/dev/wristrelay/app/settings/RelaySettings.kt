@@ -13,10 +13,12 @@ data class RelaySettings(
     val autoClearMinutes: Int = 60,
     val spotifyAdMuteEnabled: Boolean = false,
     val spotifyAdMuteSeconds: Int = DEFAULT_SPOTIFY_AD_MUTE_SECONDS,
+    val spotifyAdLabels: List<String> = listOf(DEFAULT_SPOTIFY_AD_LABEL),
 ) {
     init {
         require(spotifyAdMuteSeconds in 1..MAX_SPOTIFY_AD_MUTE_SECONDS)
         require(autoClearMinutes in 1..MAX_AUTO_CLEAR_MINUTES)
+        require(spotifyAdLabels.isNotEmpty() && spotifyAdLabels.all { it.isNotBlank() })
     }
 
     val timeoutMillis: Long
@@ -24,8 +26,12 @@ data class RelaySettings(
 
     companion object {
         const val DEFAULT_SPOTIFY_AD_MUTE_SECONDS = 30
+        const val DEFAULT_SPOTIFY_AD_LABEL = "Advertisement"
         const val MAX_SPOTIFY_AD_MUTE_SECONDS = 300
         const val MAX_AUTO_CLEAR_MINUTES = 10_080 // Seven days.
+
+        fun parseSpotifyAdLabels(text: String): List<String> =
+            text.lineSequence().map(String::trim).filter(String::isNotEmpty).toList()
 
         fun durationMinutes(amount: String, hours: Boolean): Int? {
             val value = amount.toIntOrNull() ?: return null

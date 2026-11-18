@@ -53,11 +53,23 @@ class SettingsStoreTest {
     }
 
     @Test
-    fun `Spotify ad mute saves independently with a configurable timeout`() = runBlocking {
-        val settings = RelaySettings(spotifyAdMuteEnabled = true, spotifyAdMuteSeconds = 45)
+    fun `Spotify ad mute saves independently with configurable timeout and labels`() = runBlocking {
+        val settings = RelaySettings(
+            spotifyAdMuteEnabled = true,
+            spotifyAdMuteSeconds = 45,
+            spotifyAdLabels = listOf("Werbung", "Paid ad"),
+        )
         val store = isolatedStore()
         store.save(settings)
         assertEquals(settings, store.current())
+        store.save(settings.copy(spotifyAdMuteEnabled = false))
+        assertEquals(settings.spotifyAdLabels, store.current().spotifyAdLabels)
+    }
+
+    @Test
+    fun `Spotify label input trims phrases and ignores blank lines`() {
+        assertEquals(listOf("Werbung", "Paid ad"), RelaySettings.parseSpotifyAdLabels(" Werbung\r\n\n  Paid ad  "))
+        assertEquals(emptyList<String>(), RelaySettings.parseSpotifyAdLabels(" \n  "))
     }
 
     @Test
@@ -85,6 +97,7 @@ class SettingsStoreTest {
             prefs[androidx.datastore.preferences.core.booleanPreferencesKey("telegram_enabled")] = true
         }
         assertEquals(RelaySettings(true, true, false), SettingsStore(dataStore).current())
+        assertEquals(listOf("Advertisement"), SettingsStore(dataStore).current().spotifyAdLabels)
     }
 
     @Test

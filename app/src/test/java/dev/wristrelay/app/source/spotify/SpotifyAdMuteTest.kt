@@ -4,6 +4,8 @@ import android.os.Handler
 import android.os.Looper
 import java.time.Duration
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -20,6 +22,22 @@ class SpotifyAdMuteTest {
         writes += it
         volume = it
     })
+
+    @Test
+    fun `custom labels match any literal phrase at word boundaries`() {
+        val labels = spotifyAdLabelPattern(listOf("Werbung", "Paid ad", "Ad+"))
+
+        listOf("Spotify · WERBUNG", "(paid AD) · Spotify", "Ad+").forEach {
+            assertTrue(it, labels.containsMatchIn(it))
+        }
+        listOf("Advertisement", "Werbungsblock", "ÜberWerbung", "Prepaid ad", "Paid ads", "Add", "Ad+free").forEach {
+            assertFalse(it, labels.containsMatchIn(it))
+        }
+
+        mute.posted("spotify", "WERBUNG", 30, labels)
+        mute.posted("spotify", "Advertisement", 30, labels)
+        assertEquals(listOf(0, 7), writes)
+    }
 
     @Test
     fun `only a nonblank update to the matching notification restores early`() {
