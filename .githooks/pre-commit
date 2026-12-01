@@ -1,0 +1,11 @@
+#!/bin/sh
+set -eu
+
+cd "$(git rev-parse --show-toplevel)"
+
+if ! git diff --quiet; then
+    printf '%s\n' 'pre-commit: unstaged tracked changes detected. Stage or stash them so lint/Detekt checks the staged tracked snapshot.' >&2
+    exit 1
+fi
+
+exec ./gradlew lintDebug detekt --console=plain

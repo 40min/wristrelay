@@ -6,6 +6,7 @@ Phase 0 passed on October 13, 2026. The dated notes below record what was tested
 
 - Verify the current Garmin Connect menu path and record the tested versions. Rapid arrivals, Bluetooth reconnect and watch privacy/activity settings are outside the recorded watch acceptance.
 - Check settings after a process kill and relaunch on a device. On Android 10 and 11, physically retest relay delivery and direct Telegram actions.
+- Complete the [quiet default-importance channel checks](#quiet-default-importance-channel-2026-12-01-partial-owner-acceptance) beyond the December 1 Pixel 8 acceptance.
 - Check [original hiding and actions](#optional-original-hiding-and-action-acceptance--partial-matrix-pending-2026-10-22) and [auto-clear](#optional-auto-clear-acceptance-2026-10-29-owner-device-checks-pending) on the phone and Garmin.
 - Verify Spotify volume restoration when the audio output changes.
 - Repeat the release audit and measure a full 24-hour idle/daily-use window.
@@ -32,6 +33,18 @@ Results recorded in the Run log below; the outcome became ADR-012 (no automatic 
 ### Silent relay channel
 
 On October 13, 2026, a WristRelay test notification posted through the silent channel reached the Garmin watch with vibration. The older, audible prototype channel is kept so Android can retain any notifications still using it.
+
+### Quiet default-importance channel (2026-12-01; partial owner acceptance)
+
+New copies use `wristrelay.relayed_messages_visible`, initially `IMPORTANCE_DEFAULT` with null sound and vibration disabled. The October result above applies to the earlier low-importance channel.
+
+On December 1, 2026, the owner confirmed the requested behavior after installing the debug build on a Pixel 8: the status icon was visible, there was no extra phone sound or vibration, and delivery to Garmin worked. This is owner-reported acceptance of those checks. Detailed Android, Telegram, Garmin Connect and watch firmware versions were not recorded, nor was a comprehensive upgrade, channel-blocking or lifecycle run.
+
+Remaining checks:
+
+- Record the tested versions and Android/manufacturer notification settings, including the silent-icon setting. Repeat ONE/TWO/THREE to document independent phone/watch entries and watch vibration on this channel.
+- Upgrade with notifications still active on the earlier channels. Verify that the old channels, their settings and their existing copies remain, while only new copies use the new channel.
+- Change or block the new channel in Android settings, then publish again and reconnect/relaunch. Verify settings are preserved, blocking prevents publication, and Telegram originals remain when copies cannot be confirmed. Restore the desired channel settings manually for subsequent checks.
 
 ## Parser variant coverage (task 2.1)
 

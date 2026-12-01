@@ -184,13 +184,17 @@ class RelayNotificationPublisherTest {
     }
 
     @Test
-    fun `relay channel is silent on the phone`() {
+    fun `new relay copies use a visible channel with no sound or vibration by default`() {
         publisher.publish(listOf(message(text = "one")))
         val channel = notificationManager.getNotificationChannel(
-            "wristrelay.relayed_messages_silent"
+            "wristrelay.relayed_messages_visible"
         )!!
-        assertEquals(NotificationManager.IMPORTANCE_LOW, channel.importance)
+        assertEquals(NotificationManager.IMPORTANCE_DEFAULT, channel.importance)
         assertTrue(channel.sound == null)
+        assertTrue(!channel.shouldVibrate())
+        val notification = posted().single().notification
+        assertEquals(channel.id, notification.channelId)
+        assertEquals(dev.wristrelay.app.R.drawable.ic_notification, notification.smallIcon.resId)
     }
 
     @Test
@@ -205,11 +209,62 @@ class RelayNotificationPublisherTest {
         publisher.publish(listOf(message(text = "one")))
         val legacy = notificationManager.getNotificationChannel("wristrelay.relayed_messages")!!
         assertEquals(NotificationManager.IMPORTANCE_DEFAULT, legacy.importance)
-        // New entries use the silent channel only.
+        // New entries use the current channel only.
         assertEquals(
-            setOf("wristrelay.relayed_messages_silent"),
+            setOf("wristrelay.relayed_messages_visible"),
             notificationManager.activeNotifications.mapTo(mutableSetOf()) { it.notification.channelId },
         )
+    }
+
+    @Test
+    fun `upgrade keeps the old silent channel and its active copy untouched`() {
+        val oldChannel = android.app.NotificationChannel(
+            "wristrelay.relayed_messages_silent", "Previous relay channel", NotificationManager.IMPORTANCE_LOW,
+        ).apply {
+            setSound(null, null)
+            enableVibration(false)
+        }
+        notificationManager.createNotificationChannel(oldChannel)
+        val oldCopy = android.app.Notification.Builder(context, oldChannel.id)
+            .setSmallIcon(dev.wristrelay.app.R.drawable.ic_notification)
+            .setContentText("older message")
+            .build()
+        notificationManager.notify("wristrelay-msg-42", 42, oldCopy)
+
+        assertTrue(publisher.publish(listOf(message("new message"))).fullySubmitted)
+
+        val entries = posted()
+        assertEquals(2, entries.size)
+        val retained = entries.single { it.tag == "wristrelay-msg-42" && it.id == 42 }
+        assertEquals(oldChannel.id, retained.notification.channelId)
+        assertEquals("older message", retained.notification.extras.getCharSequence(android.app.Notification.EXTRA_TEXT).toString())
+        val legacy = notificationManager.getNotificationChannel(oldChannel.id)!!
+        assertEquals("Previous relay channel", legacy.name.toString())
+        assertEquals(NotificationManager.IMPORTANCE_LOW, legacy.importance)
+        assertTrue(legacy.sound == null)
+        assertTrue(!legacy.shouldVibrate())
+        val fresh = entries.single { it.id != 42 }
+        assertEquals("wristrelay.relayed_messages_visible", fresh.notification.channelId)
+        assertEquals("new message", fresh.notification.extras.getCharSequence(android.app.Notification.EXTRA_TEXT).toString())
+    }
+
+    @Test
+    fun `publishing preserves existing current channel user settings`() {
+        val chosenSound = android.net.Uri.parse("content://fixture/chosen-sound")
+        notificationManager.createNotificationChannel(android.app.NotificationChannel(
+            "wristrelay.relayed_messages_visible", "User configured channel", NotificationManager.IMPORTANCE_HIGH,
+        ).apply {
+            setSound(chosenSound, null)
+            enableVibration(true)
+        })
+
+        assertTrue(publisher.publish(listOf(message())).fullySubmitted)
+
+        val channel = notificationManager.getNotificationChannel("wristrelay.relayed_messages_visible")!!
+        assertEquals("User configured channel", channel.name.toString())
+        assertEquals(NotificationManager.IMPORTANCE_HIGH, channel.importance)
+        assertEquals(chosenSound, channel.sound)
+        assertTrue(channel.shouldVibrate())
     }
 
     @Test
@@ -264,7 +319,7 @@ class RelayNotificationPublisherTest {
     @Test
     fun `blocked channel is not confirmed published`() {
         notificationManager.createNotificationChannel(android.app.NotificationChannel(
-            "wristrelay.relayed_messages_silent", "blocked", NotificationManager.IMPORTANCE_NONE,
+            "wristrelay.relayed_messages_visible", "blocked", NotificationManager.IMPORTANCE_NONE,
         ))
         assertTrue(!publisher.publish(listOf(message())).fullySubmitted)
         assertTrue(posted().isEmpty())

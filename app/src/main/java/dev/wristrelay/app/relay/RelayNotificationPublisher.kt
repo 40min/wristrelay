@@ -67,11 +67,11 @@ data class RelayPublication(
  * the missing copies retry on the next qualifying event for the
  * conversation. Telegram originals wait for a fully confirmed batch.
  *
- * The channel is silent (IMPORTANCE_LOW, no sound): WristRelay entries are
- * duplicated announcements of messages the phone already alerted for, and a
- * second alert on the phone would be noise (task 2.2). Watch mirroring of
- * silent notifications is a remaining device-validation item (2.2/3.1 in
- * VALIDATION.md); vibration on the watch is not affected by channel sound.
+ * New copies use an IMPORTANCE_DEFAULT channel with no sound or vibration by
+ * default, making their status icon eligible when silent icons are hidden.
+ * Android and user settings control the final presentation. Legacy channels
+ * and their active notifications are left untouched; current-channel phone
+ * and Garmin behavior still requires device acceptance (VALIDATION.md).
  */
 class RelayNotificationPublisher internal constructor(
     private val context: Context,
@@ -187,11 +187,12 @@ class RelayNotificationPublisher internal constructor(
             NotificationChannel(
                 CHANNEL_ID,
                 "Messages relayed to watch",
-                NotificationManager.IMPORTANCE_LOW,
+                NotificationManager.IMPORTANCE_DEFAULT,
             ).apply {
                 setShowBadge(true)
                 setLockscreenVisibility(Notification.VISIBILITY_PUBLIC)
                 setSound(null, null)
+                enableVibration(false)
             }
         )
     }
@@ -215,7 +216,7 @@ class RelayNotificationPublisher internal constructor(
         internal fun resetIdentitiesForTest() = nextNotificationId.set(FIRST_NOTIFICATION_ID)
 
         private const val TAG_PREFIX = "wristrelay-msg-"
-        private const val CHANNEL_ID = "wristrelay.relayed_messages_silent"
+        private const val CHANNEL_ID = "wristrelay.relayed_messages_visible"
         private const val FALLBACK_TITLE = "Message"
     }
 }

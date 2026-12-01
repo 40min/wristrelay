@@ -8,7 +8,7 @@ When Telegram adds a message to an existing Android notification, a Garmin watch
 2. Turn on **Show Telegram messages on the watch** under **Relay to watch**. WristRelay starts with new arrivals and skips notifications already on the phone.
 3. In Garmin Connect, enable forwarding for WristRelay and disable it for Telegram. Leave Telegram's own Android notifications enabled. The **Garmin Connect guide** in the app walks through this setup.
 
-WristRelay copies are silent on the phone. The October 2026 device run confirmed that Garmin could still mirror them with vibration. See the [device results](docs/VALIDATION.md) for the tested setup and open cases.
+New WristRelay copies use a channel with no phone sound or vibration by default. Its default importance makes the status icon eligible even when silent notification icons are hidden; Android, the phone manufacturer and your notification settings control the final display and alerts. Existing copies stay on their original channels. On December 1, 2026, the owner confirmed the status icon, no extra phone sound or vibration, and Garmin delivery with the debug build installed on a Pixel 8. See the [device results and remaining checks](docs/VALIDATION.md).
 
 ## Telegram options
 

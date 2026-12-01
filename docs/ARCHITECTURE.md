@@ -7,7 +7,11 @@ WristRelay has one Kotlin/Compose application module. Android binds `RelayNotifi
 1. The relay requires both the master and Telegram settings. The UI changes them together. The listener filters unrelated packages before relay extraction. Spotify and opt-in debug capture have their own gates.
 2. `TelegramExtractor` reads the cumulative MessagingStyle array from `org.telegram.messenger`. It keeps the array order, takes the sender from each entry and skips entries without usable text. Unsupported snapshots and summaries produce no relay messages.
 3. `TelegramRelaySession` manages tracking and original dismissal for each listener connection. It uses active notifications as a silent baseline when connecting or enabling relay. Messages already present at that point may be missed.
-4. `RelayNotificationPublisher` posts a separate notification for each new message on a silent channel. A shared process counter and a check against active copies prevent reuse of active tag/ID pairs.
+4. `RelayNotificationPublisher` posts a separate notification for each new message on `wristrelay.relayed_messages_visible`. The channel starts at `IMPORTANCE_DEFAULT` with sound unset and vibration disabled, making the status icon eligible when silent icons are hidden. Android and user settings determine the final presentation. A shared process counter and a check against active copies prevent reuse of active tag/ID pairs.
+
+Channel creation preserves an existing channel's settings. The earlier `wristrelay.relayed_messages` and `wristrelay.relayed_messages_silent` channels and their notifications are left untouched: no channel deletion, cancellation or reposting accompanies the change. The new channel has its own settings; choices from legacy channels are not copied.
+
+The owner confirmed the status icon, absence of extra phone sound/vibration and Garmin delivery on a Pixel 8 with the installed debug build on December 1, 2026. Upgrade preservation, channel blocking and lifecycle checks remain open; see [device validation](VALIDATION.md#quiet-default-importance-channel-2026-12-01-partial-owner-acceptance).
 
 ### How new messages are detected
 

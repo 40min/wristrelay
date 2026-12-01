@@ -10,6 +10,18 @@ Android Lint and Detekt (default rule set plus `config/detekt/detekt.yml` deviat
 
 If `java` is not on `PATH`, set `JAVA_HOME` explicitly (verified with Corretto 24 via SDKMAN: `JAVA_HOME=~/.sdkman/candidates/java/current ./gradlew ...`).
 
+## Local pre-commit checks
+
+Enable the committed hook once per checkout:
+
+```sh
+git config core.hooksPath .githooks
+```
+
+The hook runs `./gradlew lintDebug detekt --console=plain` from the repository root and stops the commit on failure. Export `JAVA_HOME` in the environment launching Git if Java is not otherwise available; the hook does not configure a JDK or SDK.
+
+These commands check the working tree rather than an isolated Git index. The hook refuses unstaged changes to tracked files so their checked contents match the staged tracked snapshot. Stage the intended changes or stash remaining tracked edits before committing. The hook does not modify the index or untracked files; untracked files are not covered by this snapshot guarantee. The full four-task check above remains required for Android PRs.
+
 ## Working rules
 
 - Keep one app module and manual wiring until concrete complexity justifies more.

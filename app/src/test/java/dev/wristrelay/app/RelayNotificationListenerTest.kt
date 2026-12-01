@@ -330,7 +330,7 @@ class RelayNotificationListenerTest {
     fun `blocked channel keeps original and publishes nothing`() {
         connect()
         manager.createNotificationChannel(android.app.NotificationChannel(
-            "wristrelay.relayed_messages_silent", "blocked", NotificationManager.IMPORTANCE_NONE,
+            "wristrelay.relayed_messages_visible", "blocked", NotificationManager.IMPORTANCE_NONE,
         ))
         val original = source()
         shadowOf(listener).addActiveNotification(original)
